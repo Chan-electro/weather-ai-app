@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator } from 'react-native';
+import { MotiView } from 'moti';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, FontSize } from '../constants/theme';
+import * as Haptics from 'expo-haptics';
 
 type Props = {
   city: string;
@@ -10,46 +11,43 @@ type Props = {
 };
 
 export default function LocationHeader({ city, status, onChangeLocation }: Props) {
+  function handlePress() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onChangeLocation();
+  }
+
   return (
-    <View style={styles.container}>
-      <View style={styles.left}>
-        <Ionicons name="location" size={16} color={Colors.accent.blue} />
+    <MotiView
+      from={{ opacity: 0, translateY: -10 }}
+      animate={{ opacity: 1, translateY: 0 }}
+      transition={{ type: 'timing', duration: 500 }}
+      className="flex-row items-center justify-between px-5 pt-2 pb-3"
+    >
+      <View className="flex-1">
+        <View className="flex-row items-center gap-1.5">
+          <Ionicons name="location-sharp" size={14} color="#38bdf8" />
+          <Text className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">
+            Current Location
+          </Text>
+        </View>
         {status === 'requesting' ? (
-          <ActivityIndicator size="small" color={Colors.accent.blue} style={{ marginLeft: 4 }} />
+          <View className="flex-row items-center mt-1 gap-2">
+            <ActivityIndicator size="small" color="#38bdf8" />
+            <Text className="text-foreground/70 text-xl">Locating…</Text>
+          </View>
         ) : (
-          <Text style={styles.city} numberOfLines={1}>
-            {city || 'Locating…'}
+          <Text className="text-foreground text-2xl font-bold mt-0.5" numberOfLines={1}>
+            {city || 'Unknown'}
           </Text>
         )}
       </View>
-      <TouchableOpacity style={styles.btn} onPress={onChangeLocation} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-        <Ionicons name="search" size={18} color={Colors.text.secondary} />
-      </TouchableOpacity>
-    </View>
+
+      <Pressable
+        onPress={handlePress}
+        className="w-11 h-11 rounded-full bg-white/10 border border-white/15 items-center justify-center"
+      >
+        <Ionicons name="search" size={18} color="#f8fafc" />
+      </Pressable>
+    </MotiView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  left: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    flex: 1,
-  },
-  city: {
-    color: Colors.text.primary,
-    fontSize: FontSize.base,
-    fontWeight: '600',
-    marginLeft: 4,
-  },
-  btn: {
-    padding: 4,
-  },
-});

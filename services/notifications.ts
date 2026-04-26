@@ -3,17 +3,20 @@ import { Platform } from 'react-native';
 import { ALERT_THRESHOLDS } from '../constants/config';
 import type { WeatherData } from './weather';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowAlert: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+      shouldShowAlert: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+}
 
 export async function requestNotificationPermission(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('weather-alerts', {
       name: 'Weather Alerts',
@@ -25,6 +28,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
 }
 
 export async function scheduleWeatherAlerts(data: WeatherData): Promise<void> {
+  if (Platform.OS === 'web') return;
   await Notifications.cancelAllScheduledNotificationsAsync();
 
   const { daily, aqi } = data;

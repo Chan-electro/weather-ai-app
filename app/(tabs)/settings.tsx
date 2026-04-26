@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Switch,
-  ScrollView,
-  TouchableOpacity,
-} from 'react-native';
+import { View, Text, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { MotiView } from 'moti';
+import * as Haptics from 'expo-haptics';
 
 import { useWeatherStore } from '../../store/weatherStore';
 import { requestNotificationPermission } from '../../services/notifications';
-import { Colors, FontSize, Spacing } from '../../constants/theme';
+import { GlassCard } from '../../components/ui/GlassCard';
+import { Switch } from '../../components/ui/Switch';
+import { Tabs } from '../../components/ui/Tabs';
+import AnimatedGradientBg from '../../components/AnimatedGradientBg';
 
 export default function SettingsScreen() {
   const { units, setUnits } = useWeatherStore();
@@ -29,116 +27,118 @@ export default function SettingsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <Text style={styles.heading}>Settings</Text>
-
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Location */}
-        <Text style={styles.sectionLabel}>LOCATION</Text>
-        <View style={styles.card}>
-          <TouchableOpacity style={styles.row} onPress={() => router.push('/city-search')}>
-            <Ionicons name="search" size={20} color={Colors.text.secondary} />
-            <Text style={styles.rowLabel}>Search City</Text>
-            <Ionicons name="chevron-forward" size={18} color={Colors.text.muted} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Units */}
-        <Text style={styles.sectionLabel}>UNITS</Text>
-        <View style={styles.card}>
-          <TouchableOpacity
-            style={[styles.row, units === 'metric' && styles.rowActive]}
-            onPress={() => setUnits('metric')}
+    <View className="flex-1 bg-background">
+      <AnimatedGradientBg weatherCode={0} isDay={true}>
+        <SafeAreaView className="flex-1" edges={['top']}>
+          <MotiView
+            from={{ opacity: 0, translateY: -10 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: 'timing', duration: 500 }}
+            className="px-5 pt-4 pb-3"
           >
-            <Text style={styles.rowLabel}>Celsius (°C)</Text>
-            {units === 'metric' && <Ionicons name="checkmark" size={20} color={Colors.accent.blue} />}
-          </TouchableOpacity>
-          <View style={styles.divider} />
-          <TouchableOpacity
-            style={[styles.row, units === 'imperial' && styles.rowActive]}
-            onPress={() => setUnits('imperial')}
-          >
-            <Text style={styles.rowLabel}>Fahrenheit (°F)</Text>
-            {units === 'imperial' && <Ionicons name="checkmark" size={20} color={Colors.accent.blue} />}
-          </TouchableOpacity>
-        </View>
+            <Text className="text-foreground text-3xl font-bold">Settings</Text>
+          </MotiView>
 
-        {/* Alerts */}
-        <Text style={styles.sectionLabel}>WEATHER ALERTS</Text>
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <View style={styles.rowContent}>
-              <Text style={styles.rowLabel}>Smart Alerts</Text>
-              <Text style={styles.rowSub}>Rain, heat, and air quality notifications</Text>
-            </View>
-            <Switch
-              value={notifEnabled}
-              onValueChange={toggleNotif}
-              trackColor={{ false: Colors.bg.primary, true: Colors.accent.blue }}
-              thumbColor="#fff"
-            />
-          </View>
-        </View>
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }} showsVerticalScrollIndicator={false}>
+            {/* Location */}
+            <Section title="Location" delay={100}>
+              <Pressable
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  router.push('/city-search');
+                }}
+              >
+                <GlassCard className="px-4 py-4 flex-row items-center gap-3">
+                  <View className="w-9 h-9 rounded-full bg-sky-500/20 items-center justify-center">
+                    <Ionicons name="search" size={16} color="#38bdf8" />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-foreground font-semibold text-base">Search City</Text>
+                    <Text className="text-muted-foreground text-xs mt-0.5">
+                      Manually pick a location
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="#64748b" />
+                </GlassCard>
+              </Pressable>
+            </Section>
 
-        <Text style={styles.footer}>Weather data from Open-Meteo • AI by Claude</Text>
-      </ScrollView>
-    </SafeAreaView>
+            {/* Units */}
+            <Section title="Units" delay={200}>
+              <GlassCard className="p-4">
+                <Tabs
+                  tabs={[
+                    { value: 'metric', label: '°C  km/h' },
+                    { value: 'imperial', label: '°F  mph' },
+                  ]}
+                  value={units}
+                  onChange={(v) => setUnits(v)}
+                />
+              </GlassCard>
+            </Section>
+
+            {/* Alerts */}
+            <Section title="Notifications" delay={300}>
+              <GlassCard className="p-4 flex-row items-center gap-3">
+                <View className="w-9 h-9 rounded-full bg-orange-500/20 items-center justify-center">
+                  <Ionicons name="notifications" size={16} color="#f97316" />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-foreground font-semibold text-base">Smart Alerts</Text>
+                  <Text className="text-muted-foreground text-xs mt-0.5">
+                    Rain, heat, and air quality
+                  </Text>
+                </View>
+                <Switch value={notifEnabled} onValueChange={toggleNotif} />
+              </GlassCard>
+            </Section>
+
+            {/* About */}
+            <Section title="About" delay={400}>
+              <GlassCard className="p-4 gap-3">
+                <Row icon="cloud" color="#38bdf8" label="Weather Data" value="Open-Meteo" />
+                <Row icon="sparkles" color="#a855f7" label="AI Engine" value="Claude Haiku 4.5" />
+                <Row icon="code-slash" color="#22c55e" label="Built With" value="Expo + React Native" />
+              </GlassCard>
+            </Section>
+
+            <MotiView
+              from={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 600 }}
+              className="items-center mt-2 mb-4"
+            >
+              <Text className="text-muted-foreground text-xs">Made with ☀️ on Expo</Text>
+            </MotiView>
+          </ScrollView>
+        </SafeAreaView>
+      </AnimatedGradientBg>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.bg.primary },
-  heading: {
-    color: Colors.text.primary,
-    fontSize: FontSize['2xl'],
-    fontWeight: '700',
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.sm,
-  },
-  scroll: { padding: Spacing.md },
-  sectionLabel: {
-    color: Colors.text.muted,
-    fontSize: FontSize.xs,
-    fontWeight: '600',
-    letterSpacing: 1,
-    marginTop: Spacing.md,
-    marginBottom: 6,
-    marginLeft: 4,
-  },
-  card: {
-    backgroundColor: Colors.bg.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: 'hidden',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 14,
-    gap: 12,
-  },
-  rowActive: {
-    backgroundColor: 'rgba(14,165,233,0.08)',
-  },
-  rowLabel: {
-    flex: 1,
-    color: Colors.text.primary,
-    fontSize: FontSize.base,
-  },
-  rowSub: {
-    color: Colors.text.secondary,
-    fontSize: FontSize.sm,
-    marginTop: 2,
-  },
-  rowContent: { flex: 1 },
-  divider: { height: 1, backgroundColor: Colors.border, marginLeft: Spacing.md },
-  footer: {
-    color: Colors.text.muted,
-    fontSize: FontSize.xs,
-    textAlign: 'center',
-    marginTop: Spacing.xl,
-  },
-});
+function Section({ title, delay, children }: { title: string; delay: number; children: React.ReactNode }) {
+  return (
+    <MotiView
+      from={{ opacity: 0, translateY: 20 }}
+      animate={{ opacity: 1, translateY: 0 }}
+      transition={{ type: 'spring', damping: 18, delay }}
+      style={{ gap: 8 }}
+    >
+      <Text className="text-muted-foreground text-xs uppercase tracking-wider font-semibold ml-1">
+        {title}
+      </Text>
+      {children}
+    </MotiView>
+  );
+}
+
+function Row({ icon, color, label, value }: { icon: any; color: string; label: string; value: string }) {
+  return (
+    <View className="flex-row items-center gap-3">
+      <Ionicons name={icon} size={16} color={color} />
+      <Text className="text-muted-foreground text-sm flex-1">{label}</Text>
+      <Text className="text-foreground text-sm font-medium">{value}</Text>
+    </View>
+  );
+}
