@@ -1,49 +1,54 @@
 import React from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, ActivityIndicator, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MotiView } from 'moti';
 
 import { useWeather } from '../../hooks/useWeather';
 import { useWeatherStore } from '../../store/weatherStore';
 import DailyForecastList from '../../components/DailyForecastList';
-import { Colors, FontSize, Spacing } from '../../constants/theme';
+import AnimatedGradientBg from '../../components/AnimatedGradientBg';
 
 export default function ForecastScreen() {
   const { data, loading } = useWeather();
-  const { units } = useWeatherStore();
+  const { units, city } = useWeatherStore();
+
+  const code = data?.current.weather_code ?? 0;
+  const isDay = data?.current.is_day === 1;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <Text style={styles.heading}>7-Day Forecast</Text>
+    <View className="flex-1 bg-background">
+      <AnimatedGradientBg weatherCode={code} isDay={isDay}>
+        <SafeAreaView className="flex-1" edges={['top']}>
+          <MotiView
+            from={{ opacity: 0, translateY: -10 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: 'timing', duration: 500 }}
+            className="px-5 pt-4 pb-3"
+          >
+            <Text className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">
+              {city || 'Your Location'}
+            </Text>
+            <Text className="text-foreground text-3xl font-bold mt-1">7-Day Forecast</Text>
+          </MotiView>
 
-      {loading && !data ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={Colors.accent.blue} />
-        </View>
-      ) : data ? (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-          <DailyForecastList daily={data.daily} units={units} />
-          <View style={{ height: Spacing.xl }} />
-        </ScrollView>
-      ) : (
-        <View style={styles.center}>
-          <Text style={styles.empty}>No forecast data yet.</Text>
-        </View>
-      )}
-    </SafeAreaView>
+          {loading && !data ? (
+            <View className="flex-1 items-center justify-center">
+              <ActivityIndicator color="#38bdf8" />
+            </View>
+          ) : data ? (
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 }}
+            >
+              <DailyForecastList daily={data.daily} units={units} />
+            </ScrollView>
+          ) : (
+            <View className="flex-1 items-center justify-center">
+              <Text className="text-muted-foreground">No forecast data yet.</Text>
+            </View>
+          )}
+        </SafeAreaView>
+      </AnimatedGradientBg>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.bg.primary },
-  heading: {
-    color: Colors.text.primary,
-    fontSize: FontSize['2xl'],
-    fontWeight: '700',
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.sm,
-  },
-  scroll: { paddingTop: Spacing.sm },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  empty: { color: Colors.text.secondary, fontSize: FontSize.base },
-});

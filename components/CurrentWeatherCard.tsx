@@ -1,10 +1,12 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
+import { MotiView } from 'moti';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Colors, FontSize, Spacing } from '../constants/theme';
-import { formatTemp, formatWind, formatPercent } from '../utils/formatters';
+import { GlassCard } from './ui/GlassCard';
+import AnimatedWeatherIcon from './AnimatedWeatherIcon';
+import AnimatedTemp from './AnimatedTemp';
 import { getWeatherInfo } from '../utils/weatherCodes';
+import { formatTempNum, formatTemp, formatWind, formatPercent } from '../utils/formatters';
 import type { Units } from '../utils/formatters';
 import type { WeatherData } from '../services/weather';
 
@@ -16,83 +18,114 @@ type Props = {
 
 export default function CurrentWeatherCard({ current, daily, units }: Props) {
   const info = getWeatherInfo(current.weather_code, current.is_day === 1);
-  const gradients = current.is_day
-    ? (current.weather_code <= 3 ? Colors.gradient.clear : Colors.gradient.cloudy)
-    : Colors.gradient.night;
+  const tempNum = formatTempNum(current.temperature_2m, units);
+  const unit = units === 'metric' ? '°' : '°';
 
   return (
-    <LinearGradient colors={gradients as [string, string]} style={styles.container} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-      <View style={styles.top}>
-        <Ionicons name={info.icon as any} size={72} color="#fff" style={styles.icon} />
-        <Text style={styles.temp}>{formatTemp(current.temperature_2m, units)}</Text>
-      </View>
+    <MotiView
+      from={{ opacity: 0, translateY: 30 }}
+      animate={{ opacity: 1, translateY: 0 }}
+      transition={{ type: 'spring', damping: 18, stiffness: 120, delay: 100 }}
+      style={{ marginHorizontal: 16, marginTop: 8 }}
+    >
+      <GlassCard className="p-6">
+        <View className="items-center">
+          <AnimatedWeatherIcon
+            code={current.weather_code}
+            isDay={current.is_day === 1}
+            size={160}
+          />
 
-      <Text style={styles.condition}>{info.label}</Text>
-      <Text style={styles.feelsLike}>Feels like {formatTemp(current.apparent_temperature, units)}</Text>
+          <View className="flex-row items-baseline mt-2">
+            <AnimatedTemp
+              value={tempNum}
+              unit={unit}
+              style={{
+                fontSize: 96,
+                fontWeight: '200',
+                color: '#f8fafc',
+                letterSpacing: -4,
+              }}
+            />
+          </View>
 
-      <View style={styles.stats}>
-        <Stat icon="arrow-up" label={formatTemp(daily.temperature_2m_max[0], units)} />
-        <Stat icon="arrow-down" label={formatTemp(daily.temperature_2m_min[0], units)} />
-        <Stat icon="water" label={formatPercent(current.relative_humidity_2m)} />
-        <Stat icon="speedometer" label={formatWind(current.wind_speed_10m, units)} />
-      </View>
-    </LinearGradient>
+          <MotiView
+            from={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ type: 'timing', duration: 600, delay: 400 }}
+          >
+            <Text className="text-xl font-medium text-foreground/90 mt-1">{info.label}</Text>
+          </MotiView>
+
+          <MotiView
+            from={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ type: 'timing', duration: 600, delay: 500 }}
+          >
+            <Text className="text-sm text-foreground/60 mt-0.5">
+              Feels like {formatTemp(current.apparent_temperature, units)}
+            </Text>
+          </MotiView>
+        </View>
+
+        <View className="flex-row justify-around mt-6 pt-5 border-t border-white/10">
+          <Stat
+            icon="arrow-up-circle"
+            color="#fca5a5"
+            label={formatTemp(daily.temperature_2m_max[0], units)}
+            sub="High"
+            delay={600}
+          />
+          <Stat
+            icon="arrow-down-circle"
+            color="#93c5fd"
+            label={formatTemp(daily.temperature_2m_min[0], units)}
+            sub="Low"
+            delay={700}
+          />
+          <Stat
+            icon="water"
+            color="#60a5fa"
+            label={formatPercent(current.relative_humidity_2m)}
+            sub="Humidity"
+            delay={800}
+          />
+          <Stat
+            icon="speedometer"
+            color="#a78bfa"
+            label={formatWind(current.wind_speed_10m, units)}
+            sub="Wind"
+            delay={900}
+          />
+        </View>
+      </GlassCard>
+    </MotiView>
   );
 }
 
-function Stat({ icon, label }: { icon: string; label: string }) {
+function Stat({
+  icon,
+  color,
+  label,
+  sub,
+  delay,
+}: {
+  icon: any;
+  color: string;
+  label: string;
+  sub: string;
+  delay: number;
+}) {
   return (
-    <View style={styles.stat}>
-      <Ionicons name={icon as any} size={14} color="rgba(255,255,255,0.7)" />
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
+    <MotiView
+      from={{ opacity: 0, translateY: 10 }}
+      animate={{ opacity: 1, translateY: 0 }}
+      transition={{ type: 'timing', duration: 400, delay }}
+      className="items-center gap-1"
+    >
+      <Ionicons name={icon} size={20} color={color} />
+      <Text className="text-foreground font-semibold text-base">{label}</Text>
+      <Text className="text-muted-foreground text-xs">{sub}</Text>
+    </MotiView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    borderRadius: 20,
-    padding: Spacing.lg,
-    marginHorizontal: Spacing.md,
-    marginTop: Spacing.sm,
-  },
-  top: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  icon: { opacity: 0.9 },
-  temp: {
-    fontSize: 72,
-    fontWeight: '200',
-    color: '#fff',
-    letterSpacing: -2,
-  },
-  condition: {
-    fontSize: FontSize.xl,
-    color: 'rgba(255,255,255,0.9)',
-    fontWeight: '500',
-    marginTop: Spacing.sm,
-  },
-  feelsLike: {
-    fontSize: FontSize.sm,
-    color: 'rgba(255,255,255,0.6)',
-    marginTop: 2,
-  },
-  stats: {
-    flexDirection: 'row',
-    marginTop: Spacing.md,
-    gap: 16,
-    flexWrap: 'wrap',
-  },
-  stat: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  statLabel: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: FontSize.sm,
-    fontWeight: '500',
-  },
-});
